@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Monitoring Penyakit Daun Jagung - KWT Tirta Siak</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #f3f6f4; margin: 0; padding: 20px; color: #1f2937; }
+    .container { max-width: 850px; margin: auto; }
+    h1 { text-align: center; color: #166534; margin-bottom: 5px; }
+    .subtitle { text-align: center; color: #4b5563; margin-bottom: 24px; font-size: 14px; }
+    .card { background: #fff; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); margin-bottom: 20px; }
+    .latest-grid { display: flex; flex-wrap: wrap; gap: 20px; align-items: center; }
+    .latest-grid img { width: 320px; max-width: 100%; border-radius: 8px; border: 1px solid #e5e7eb; }
+    .badge { display: inline-block; padding: 6px 14px; border-radius: 999px; font-weight: bold; font-size: 16px; background: #dcfce7; color: #166534; }
+    .history-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+    .history-item { border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px; background: #fafafa; }
+    .history-item img { width: 100%; border-radius: 6px; }
+    .meta { font-size: 13px; color: #6b7280; margin-top: 6px; }
+  </style>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+</head>
+<body>
+  <div class="container">
+    <h1>Sistem Deteksi Penyakit Daun Jagung</h1>
+    <div class="subtitle">KWT Tirta Siak Pekanbaru &bull; ESP32-CAM &amp; CNN Real-Time</div>
+
+    <div class="card">
+      <h2>Deteksi Terbaru</h2>
+      <div id="latest" class="latest-grid">Menunggu data dari ESP32-CAM...</div>
+    </div>
+
+    <div class="card">
+      <h2>Riwayat Deteksi</h2>
+      <div id="history" class="history-grid">Belum ada riwayat.</div>
+    </div>
+  </div>
+
+  <script>
+    // GANTI DENGAN URL FIREBASE REALTIME DATABASE ANDA
+    const firebaseConfig = {
+      databaseURL: "https://deteksi-daun-jagung-default-rtdb.asia-southeast1.firebasedatabase.app"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const dbRef = firebase.database().ref("riwayat");
+
+    dbRef.on("value", (snapshot) => {
+      const data = snapshot.val();
+      if (!data) return;
+
+      // Urutkan dari yang paling baru
+      const list = Object.values(data).reverse();
+      const terbaru = list[0];
+
+      document.getElementById("latest").innerHTML = `
+        <img src="${terbaru.gambar}" alt="Foto Daun Jagung">
+        <div>
+          <div class="badge">${terbaru.status}</div>
+          <p><strong>Akurasi Prediksi:</strong> ${terbaru.akurasi}%</p>
+          <p class="meta"><strong>Waktu:</strong> ${new Date(terbaru.waktu).toLocaleString("id-ID")}</p>
+        </div>
+      `;
+
+      document.getElementById("history").innerHTML = list.slice(0, 12).map(item => `
+        <div class="history-item">
+          <img src="${item.gambar}" alt="Riwayat Daun">
+          <div style="margin-top:8px;"><strong>${item.status}</strong> (${item.akurasi}%)</div>
+          <div class="meta">${new Date(item.waktu).toLocaleString("id-ID")}</div>
+        </div>
+      `).join("");
+    });
+  </script>
+</body>
+</html>
