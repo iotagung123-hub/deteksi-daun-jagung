@@ -1,76 +1,1134 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Monitoring Penyakit Daun Jagung - KWT Tirta Siak</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistem Deteksi Penyakit Daun Jagung</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
-    body { font-family: system-ui, sans-serif; background: #f3f6f4; margin: 0; padding: 20px; color: #1f2937; }
-    .container { max-width: 850px; margin: auto; }
-    h1 { text-align: center; color: #166534; margin-bottom: 5px; }
-    .subtitle { text-align: center; color: #4b5563; margin-bottom: 24px; font-size: 14px; }
-    .card { background: #fff; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); margin-bottom: 20px; }
-    .latest-grid { display: flex; flex-wrap: wrap; gap: 20px; align-items: center; }
-    .latest-grid img { width: 320px; max-width: 100%; border-radius: 8px; border: 1px solid #e5e7eb; }
-    .badge { display: inline-block; padding: 6px 14px; border-radius: 999px; font-weight: bold; font-size: 16px; background: #dcfce7; color: #166534; }
-    .history-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
-    .history-item { border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px; background: #fafafa; }
-    .history-item img { width: 100%; border-radius: 6px; }
-    .meta { font-size: 13px; color: #6b7280; margin-top: 6px; }
+    :root {
+      --bg: #f3f7f4;
+      --surface: #ffffff;
+      --surface-subtle: #f8faf8;
+      --text: #16241a;
+      --muted: #5c6f61;
+      --border: #dfe8e1;
+      --primary: #1b6b3a;
+      --primary-dark: #134e2a;
+      --primary-soft: #e6f4ea;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --shadow-sm: 0 2px 8px rgba(19, 78, 42, 0.05);
+      --shadow-md: 0 8px 24px rgba(19, 78, 42, 0.08);
+
+      --sehat-bg: #dcfce7;
+      --sehat-fg: #166534;
+      --sehat-bar: #16a34a;
+
+      --bulai-bg: #fef3c7;
+      --bulai-fg: #92400e;
+      --bulai-bar: #d97706;
+
+      --hawar-bg: #fee2e2;
+      --hawar-fg: #991b1b;
+      --hawar-bar: #dc2626;
+
+      --unknown-bg: #e2e8f0;
+      --unknown-fg: #334155;
+      --unknown-bar: #64748b;
+
+      --karat-bg: #ffedd5;
+      --karat-fg: #9a3412;
+      --karat-bar: #ea580c;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    .topbar-accent {
+      height: 5px;
+      background: linear-gradient(90deg, #134e2a, #22864a, #65a30d);
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 28px 18px 48px;
+    }
+
+    /* Header */
+    .header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .header h1 {
+      font-size: clamp(1.55rem, 3vw, 2.15rem);
+      font-weight: 800;
+      color: var(--primary-dark);
+      letter-spacing: -0.02em;
+      margin-bottom: 6px;
+    }
+
+    .header .subtitle {
+      font-size: 0.95rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .status-strip {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 14px;
+      padding: 6px 8px 6px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      box-shadow: var(--shadow-sm);
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .live-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .live-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #94a3b8;
+    }
+
+    .live-dot.connected {
+      background: #16a34a;
+      box-shadow: 0 0 0 4px rgba(22, 163, 74, 0.18);
+      animation: pulse 2s infinite;
+    }
+
+    .live-dot.error {
+      background: #dc2626;
+    }
+
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.22); }
+      50% { box-shadow: 0 0 0 6px rgba(22, 163, 74, 0.04); }
+    }
+
+    .btn-refresh {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      border: none;
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.18s ease, transform 0.12s ease;
+    }
+
+    .btn-refresh:hover {
+      background: #d1ebd8;
+    }
+
+    .btn-refresh:active {
+      transform: scale(0.97);
+    }
+
+    .btn-refresh.loading svg {
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Alert */
+    .alert-error {
+      display: none;
+      background: #fef2f2;
+      color: #991b1b;
+      border: 1px solid #fecaca;
+      border-radius: var(--radius-md);
+      padding: 12px 16px;
+      margin-bottom: 18px;
+      font-size: 0.88rem;
+      font-weight: 500;
+    }
+
+    /* Summary Stats */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .stat-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 1.55rem;
+      font-weight: 800;
+      line-height: 1.15;
+    }
+
+    .stat-card.total .stat-value { color: var(--primary-dark); }
+    .stat-card.sehat .stat-value { color: var(--sehat-fg); }
+    .stat-card.bulai .stat-value { color: var(--bulai-fg); }
+    .stat-card.hawar .stat-value { color: var(--hawar-fg); }
+
+    /* Cards / Sections */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      box-shadow: var(--shadow-md);
+      margin-bottom: 22px;
+    }
+
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .panel-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .panel-meta {
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    /* Badge */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .badge-lg {
+      font-size: 0.96rem;
+      padding: 7px 16px;
+    }
+
+    .badge-sehat { background: var(--sehat-bg); color: var(--sehat-fg); }
+    .badge-bulai { background: var(--bulai-bg); color: var(--bulai-fg); }
+    .badge-hawar { background: var(--hawar-bg); color: var(--hawar-fg); }
+    .badge-unknown { background: var(--unknown-bg); color: var(--unknown-fg); }
+    .badge-karat { background: var(--karat-bg); color: var(--karat-fg); }
+
+    /* Latest Detection Layout */
+    .latest-grid {
+      display: grid;
+      grid-template-columns: minmax(260px, 1.05fr) 1fr;
+      gap: 24px;
+      align-items: center;
+    }
+
+    .latest-img-wrap {
+      position: relative;
+      aspect-ratio: 4 / 3;
+      background: #e9efea;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      border: 1px solid var(--border);
+      cursor: zoom-in;
+    }
+
+    .latest-img-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.25s ease;
+    }
+
+    .latest-img-wrap:hover img {
+      transform: scale(1.03);
+    }
+
+    .zoom-hint {
+      position: absolute;
+      right: 10px;
+      bottom: 10px;
+      background: rgba(22, 36, 26, 0.72);
+      color: #fff;
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      pointer-events: none;
+    }
+
+    .latest-info {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .accuracy-block {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+    }
+
+    .accuracy-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 8px;
+    }
+
+    .accuracy-label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .accuracy-value {
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .progress-track {
+      position: relative;
+      height: 10px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.45s ease;
+    }
+
+    .threshold-mark {
+      position: absolute;
+      left: 75%;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: rgba(15, 23, 42, 0.55);
+    }
+
+    .threshold-caption {
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-top: 6px;
+      text-align: right;
+    }
+
+    .time-row {
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .time-row strong {
+      color: var(--text);
+    }
+
+    .advice-box {
+      background: var(--primary-soft);
+      border-left: 4px solid var(--primary);
+      border-radius: 0 var(--radius-md) var(--radius-md) 0;
+      padding: 12px 14px;
+      font-size: 0.86rem;
+      color: var(--text);
+    }
+
+    .advice-box.bulai { background: #fffbeb; border-left-color: #d97706; }
+    .advice-box.hawar { background: #fef2f2; border-left-color: #dc2626; }
+    .advice-box.unknown { background: #f1f5f9; border-left-color: #64748b; }
+    .advice-box.karat { background: #fff7ed; border-left-color: #ea580c; }
+
+    .advice-title {
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+
+    /* Filters */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .filter-btn {
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 6px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .filter-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary-dark);
+    }
+
+    .filter-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    /* History Grid */
+    .history-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+      gap: 14px;
+    }
+
+    .history-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .history-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+      border-color: #b7d4be;
+    }
+
+    .history-thumb {
+      aspect-ratio: 4 / 3;
+      background: #e9efea;
+      overflow: hidden;
+    }
+
+    .history-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .img-placeholder {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    .history-body {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .history-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .history-acc {
+      font-size: 0.86rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .history-time {
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    .load-more-wrap {
+      text-align: center;
+      margin-top: 18px;
+    }
+
+    .btn-load-more {
+      font-family: inherit;
+      font-size: 0.86rem;
+      font-weight: 700;
+      padding: 9px 20px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      color: var(--primary-dark);
+      cursor: pointer;
+      transition: background 0.16s ease;
+    }
+
+    .btn-load-more:hover {
+      background: var(--primary-soft);
+    }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    /* Footer */
+    .footer {
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 10px;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-dialog {
+      background: var(--surface);
+      border-radius: var(--radius-lg);
+      max-width: 640px;
+      width: 100%;
+      overflow: hidden;
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.25);
+    }
+
+    .modal-img-wrap {
+      background: #0f172a;
+      max-height: 60vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-img-wrap img {
+      width: 100%;
+      max-height: 60vh;
+      object-fit: contain;
+      display: block;
+    }
+
+    .modal-content {
+      padding: 18px 20px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .btn-close {
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      color: var(--text);
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      font-size: 1.15rem;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    /* Responsive */
+    @media (max-width: 820px) {
+      .latest-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 480px) {
+      .container {
+        padding: 20px 12px 36px;
+      }
+
+      .panel {
+        padding: 16px;
+      }
+
+      .history-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+      }
+
+      .history-body {
+        padding: 10px;
+      }
+
+      .badge {
+        font-size: 0.72rem;
+        padding: 4px 8px;
+      }
+    }
   </style>
-  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
 </head>
 <body>
-  <div class="container">
-    <h1>Sistem Deteksi Penyakit Daun Jagung</h1>
-    <div class="subtitle">KWT Tirta Siak Pekanbaru &bull; ESP32-CAM &amp; CNN Real-Time</div>
+  <div class="topbar-accent"></div>
 
-    <div class="card">
-      <h2>Deteksi Terbaru</h2>
-      <div id="latest" class="latest-grid">Menunggu data dari ESP32-CAM...</div>
-    </div>
+  <main class="container">
+    <header class="header">
+      <h1>Sistem Deteksi Penyakit Daun Jagung</h1>
+      <p class="subtitle">KWT Tirta Siak Pekanbaru &bull; ESP32-CAM &amp; CNN Real-Time</p>
+      <div class="status-strip">
+        <span class="live-indicator">
+          <span class="live-dot" id="live-dot"></span>
+          <span id="live-text">Menghubungkan...</span>
+        </span>
+        <span id="last-sync"></span>
+        <button class="btn-refresh" id="btn-refresh" type="button" aria-label="Muat ulang data">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+            <polyline points="21 3 21 9 15 9" />
+          </svg>
+          Muat Ulang
+        </button>
+      </div>
+    </header>
 
-    <div class="card">
-      <h2>Riwayat Deteksi</h2>
-      <div id="history" class="history-grid">Belum ada riwayat.</div>
+    <div class="alert-error" id="alert-error"></div>
+
+    <!-- Ringkasan Statistik -->
+    <section class="stats-grid" aria-label="Ringkasan Deteksi">
+      <div class="stat-card total">
+        <div class="stat-label">Total Deteksi</div>
+        <div class="stat-value" id="stat-total">0</div>
+      </div>
+      <div class="stat-card sehat">
+        <div class="stat-label">Daun Sehat</div>
+        <div class="stat-value" id="stat-sehat">0</div>
+      </div>
+      <div class="stat-card bulai">
+        <div class="stat-label">Bulai</div>
+        <div class="stat-value" id="stat-bulai">0</div>
+      </div>
+      <div class="stat-card hawar">
+        <div class="stat-label">Hawar Daun</div>
+        <div class="stat-value" id="stat-hawar">0</div>
+      </div>
+    </section>
+
+    <!-- Deteksi Terbaru -->
+    <section class="panel" aria-labelledby="heading-latest">
+      <div class="panel-header">
+        <h2 class="panel-title" id="heading-latest">Deteksi Terbaru</h2>
+        <span class="panel-meta" id="latest-count-info"></span>
+      </div>
+      <div id="latest-container">
+        <div class="empty-state">Memuat data deteksi dari Firebase...</div>
+      </div>
+    </section>
+
+    <!-- Riwayat Deteksi -->
+    <section class="panel" aria-labelledby="heading-history">
+      <div class="panel-header">
+        <h2 class="panel-title" id="heading-history">Riwayat Deteksi</h2>
+        <div class="filter-bar" id="filter-bar" role="group" aria-label="Filter status daun">
+          <button class="filter-btn active" data-filter="semua" type="button">Semua</button>
+          <button class="filter-btn" data-filter="sehat" type="button">Daun Sehat</button>
+          <button class="filter-btn" data-filter="bulai" type="button">Bulai</button>
+          <button class="filter-btn" data-filter="hawar" type="button">Hawar Daun</button>
+          <button class="filter-btn" data-filter="unknown" type="button">Tidak Ditemukan</button>
+        </div>
+      </div>
+      <div class="history-grid" id="history-grid">
+        <div class="empty-state" style="grid-column: 1 / -1;">Memuat riwayat...</div>
+      </div>
+      <div class="load-more-wrap" id="load-more-wrap" style="display: none;">
+        <button class="btn-load-more" id="btn-load-more" type="button">Tampilkan Lebih Banyak</button>
+      </div>
+    </section>
+
+    <footer class="footer">
+      KWT Tirta Siak Pekanbaru &bull; Inferensi On-Device ESP32-CAM (TFLite Micro INT8) &bull; Firebase Realtime Database
+    </footer>
+  </main>
+
+  <!-- Modal Detail Foto -->
+  <div class="modal-backdrop" id="detail-modal" role="dialog" aria-modal="true" aria-labelledby="modal-status">
+    <div class="modal-dialog">
+      <div class="modal-img-wrap" id="modal-img-wrap"></div>
+      <div class="modal-content">
+        <div class="modal-header">
+          <span class="badge badge-lg" id="modal-status">-</span>
+          <button class="btn-close" id="btn-close-modal" type="button" aria-label="Tutup">&times;</button>
+        </div>
+        <div class="time-row">
+          Akurasi Prediksi: <strong id="modal-acc">-</strong> &bull;
+          Waktu: <strong id="modal-time">-</strong>
+        </div>
+        <div class="advice-box" id="modal-advice">
+          <div class="advice-title" id="modal-advice-title"></div>
+          <div id="modal-advice-text"></div>
+        </div>
+      </div>
     </div>
   </div>
 
   <script>
-    // GANTI DENGAN URL FIREBASE REALTIME DATABASE ANDA
-    const firebaseConfig = {
-      databaseURL: "https://deteksi-daun-jagung-default-rtdb.asia-southeast1.firebasedatabase.app"
+    const FIREBASE_ENDPOINT = "https://deteksi-daun-jagung-default-rtdb.asia-southeast1.firebasedatabase.app/riwayat.json";
+    const REFRESH_INTERVAL_MS = 5000;
+    const PAGE_SIZE = 12;
+
+    const STATUS_META = {
+      sehat: {
+        label: "Daun Sehat",
+        badgeClass: "badge-sehat",
+        barColor: "var(--sehat-bar)",
+        adviceClass: "sehat",
+        title: "Kondisi Daun Sehat",
+        tip: "Lanjutkan pemantauan rutin, pemupukan berimbang, dan pengairan cukup agar pertumbuhan jagung tetap optimal."
+      },
+      bulai: {
+        label: "Bulai",
+        badgeClass: "badge-bulai",
+        barColor: "var(--bulai-bar)",
+        adviceClass: "bulai",
+        title: "Terindikasi Penyakit Bulai (Downy Mildew)",
+        tip: "Gejala umum berupa garis kuning pucat/putih memanjang. Segera pisahkan atau cabut tanaman yang terserang berat agar spora tidak menular, perbaiki drainase, dan konsultasikan pengendalian dengan penyuluh pertanian."
+      },
+      hawar: {
+        label: "Hawar Daun",
+        badgeClass: "badge-hawar",
+        barColor: "var(--hawar-bar)",
+        adviceClass: "hawar",
+        title: "Terindikasi Hawar Daun (Blight)",
+        tip: "Gejala berupa bercak cokelat kering memanjang. Bersihkan daun yang terserang berat, jaga jarak tanam untuk sirkulasi udara, dan lakukan penanganan sesuai anjuran petugas penyuluh pertanian."
+      },
+      unknown: {
+        label: "Daun Tidak Ditemukan",
+        badgeClass: "badge-unknown",
+        barColor: "var(--unknown-bar)",
+        adviceClass: "unknown",
+        title: "Objek Kurang Jelas atau Bukan Daun Jagung",
+        tip: "Skor kepercayaan di bawah batas ambang 75%. Pastikan kamera menghadap langsung ke daun pada jarak sekitar 15–25 cm dengan cahaya terang, lalu tekan tombol RST pada ESP32-CAM."
+      },
+      karat: {
+        label: "Karat Daun",
+        badgeClass: "badge-karat",
+        barColor: "var(--karat-bar)",
+        adviceClass: "karat",
+        title: "Data Pengujian Model Sebelumnya",
+        tip: "Riwayat ini berasal dari versi model lama sebelum dataset diperbarui menjadi Bulai, Hawar Daun, dan Daun Sehat."
+      }
     };
 
-    firebase.initializeApp(firebaseConfig);
-    const dbRef = firebase.database().ref("riwayat");
+    let allItems = [];
+    let activeFilter = "semua";
+    let visibleCount = PAGE_SIZE;
+    let lastSignature = "";
+    let isFetching = false;
 
-    dbRef.on("value", (snapshot) => {
-      const data = snapshot.val();
-      if (!data) return;
+    const elLiveDot = document.getElementById("live-dot");
+    const elLiveText = document.getElementById("live-text");
+    const elLastSync = document.getElementById("last-sync");
+    const elRefreshBtn = document.getElementById("btn-refresh");
+    const elAlert = document.getElementById("alert-error");
 
-      // Urutkan dari yang paling baru
-      const list = Object.values(data).reverse();
-      const terbaru = list[0];
+    const elStatTotal = document.getElementById("stat-total");
+    const elStatSehat = document.getElementById("stat-sehat");
+    const elStatBulai = document.getElementById("stat-bulai");
+    const elStatHawar = document.getElementById("stat-hawar");
 
-      document.getElementById("latest").innerHTML = `
-        <img src="${terbaru.gambar}" alt="Foto Daun Jagung">
-        <div>
-          <div class="badge">${terbaru.status}</div>
-          <p><strong>Akurasi Prediksi:</strong> ${terbaru.akurasi}%</p>
-          <p class="meta"><strong>Waktu:</strong> ${new Date(terbaru.waktu).toLocaleString("id-ID")}</p>
+    const elLatestContainer = document.getElementById("latest-container");
+    const elLatestInfo = document.getElementById("latest-count-info");
+    const elHistoryGrid = document.getElementById("history-grid");
+    const elFilterBar = document.getElementById("filter-bar");
+    const elLoadMoreWrap = document.getElementById("load-more-wrap");
+    const elLoadMoreBtn = document.getElementById("btn-load-more");
+
+    const elModal = document.getElementById("detail-modal");
+    const elModalImgWrap = document.getElementById("modal-img-wrap");
+    const elModalStatus = document.getElementById("modal-status");
+    const elModalAcc = document.getElementById("modal-acc");
+    const elModalTime = document.getElementById("modal-time");
+    const elModalAdvice = document.getElementById("modal-advice");
+    const elModalAdviceTitle = document.getElementById("modal-advice-title");
+    const elModalAdviceText = document.getElementById("modal-advice-text");
+    const elCloseModal = document.getElementById("btn-close-modal");
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function normalizeKey(rawStatus) {
+      const s = String(rawStatus || "").trim().toLowerCase();
+      if (s.includes("tidak ditemukan") || s.includes("bukan daun")) return "unknown";
+      if (s.includes("sehat") || s.includes("healthy")) return "sehat";
+      if (s.includes("bulai") || s.includes("mildew")) return "bulai";
+      if (s.includes("hawar") || s.includes("blight")) return "hawar";
+      if (s.includes("karat") || s.includes("rust")) return "karat";
+      return "unknown";
+    }
+
+    function safeImageSrc(src) {
+      if (typeof src !== "string") return "";
+      const trimmed = src.trim();
+      if (trimmed.startsWith("data:image/") || trimmed.startsWith("https://") || trimmed.startsWith("http://")) {
+        return trimmed;
+      }
+      return "";
+    }
+
+    function parseTimestamp(raw) {
+      if (typeof raw === "number" && Number.isFinite(raw)) {
+        return raw < 1e12 ? raw * 1000 : raw;
+      }
+      if (typeof raw === "string" && raw.trim()) {
+        const parsed = Date.parse(raw);
+        if (!Number.isNaN(parsed)) return parsed;
+      }
+      return 0;
+    }
+
+    function formatTime(ts, short = false) {
+      if (!ts) return "-";
+      const date = new Date(ts);
+      if (Number.isNaN(date.getTime())) return "-";
+      if (short) {
+        return new Intl.DateTimeFormat("id-ID", {
+          day: "2-digit",
+          month: "short",
+          hour: "2-digit",
+          minute: "2-digit"
+        }).format(date);
+      }
+      return new Intl.DateTimeFormat("id-ID", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        timeZoneName: "short"
+      }).format(date);
+    }
+
+    function formatAcc(val) {
+      const n = Number(val);
+      if (!Number.isFinite(n)) return { text: "-", width: 0 };
+      const clamped = Math.max(0, Math.min(100, n));
+      return { text: `${clamped.toFixed(1)}%`, width: clamped };
+    }
+
+    function setConnectionState(state, message) {
+      elLiveDot.className = "live-dot" + (state === "connected" ? " connected" : state === "error" ? " error" : "");
+      elLiveText.textContent = message;
+    }
+
+    function renderStats() {
+      const counts = { sehat: 0, bulai: 0, hawar: 0 };
+      for (const item of allItems) {
+        if (item.key in counts) counts[item.key]++;
+      }
+      elStatTotal.textContent = allItems.length;
+      elStatSehat.textContent = counts.sehat;
+      elStatBulai.textContent = counts.bulai;
+      elStatHawar.textContent = counts.hawar;
+    }
+
+    function renderLatest() {
+      if (allItems.length === 0) {
+        elLatestInfo.textContent = "";
+        elLatestContainer.innerHTML = `<div class="empty-state">Belum ada data deteksi. Tekan tombol <strong>RST</strong> pada ESP32-CAM untuk memulai pemindaian.</div>`;
+        return;
+      }
+
+      const item = allItems[0];
+      const meta = STATUS_META[item.key];
+      const acc = formatAcc(item.akurasi);
+      const imgSrc = safeImageSrc(item.gambar);
+      const displayLabel = escapeHtml(item.status || meta.label);
+
+      elLatestInfo.textContent = `Diperbarui ${formatTime(item.ts, true)}`;
+      elLatestContainer.innerHTML = `
+        <div class="latest-grid">
+          <div class="latest-img-wrap" id="latest-img-trigger" title="Klik untuk memperbesar foto">
+            ${
+              imgSrc
+                ? `<img src="${escapeHtml(imgSrc)}" alt="Foto deteksi terbaru: ${displayLabel}" /><span class="zoom-hint">Klik untuk perbesar</span>`
+                : `<div class="img-placeholder">Foto tidak tersedia</div>`
+            }
+          </div>
+          <div class="latest-info">
+            <div>
+              <span class="badge badge-lg ${meta.badgeClass}">${displayLabel}</span>
+            </div>
+            <div class="accuracy-block">
+              <div class="accuracy-row">
+                <span class="accuracy-label">Akurasi Prediksi</span>
+                <span class="accuracy-value">${acc.text}</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" style="width:${acc.width}%; background:${meta.barColor};"></div>
+                <div class="threshold-mark" title="Batas ambang kepercayaan 75%"></div>
+              </div>
+              <div class="threshold-caption">Garis hitam = batas ambang daun (75%)</div>
+            </div>
+            <div class="time-row">
+              Waktu Deteksi: <strong>${escapeHtml(formatTime(item.ts, false))}</strong>
+            </div>
+            <div class="advice-box ${meta.adviceClass}">
+              <div class="advice-title">${escapeHtml(meta.title)}</div>
+              <div>${escapeHtml(meta.tip)}</div>
+            </div>
+          </div>
         </div>
       `;
 
-      document.getElementById("history").innerHTML = list.slice(0, 12).map(item => `
-        <div class="history-item">
-          <img src="${item.gambar}" alt="Riwayat Daun">
-          <div style="margin-top:8px;"><strong>${item.status}</strong> (${item.akurasi}%)</div>
-          <div class="meta">${new Date(item.waktu).toLocaleString("id-ID")}</div>
-        </div>
-      `).join("");
+      const trigger = document.getElementById("latest-img-trigger");
+      if (trigger) {
+        trigger.addEventListener("click", () => openModal(item));
+      }
+    }
+
+    function renderHistory() {
+      const filtered = activeFilter === "semua"
+        ? allItems
+        : allItems.filter((item) => item.key === activeFilter);
+
+      if (filtered.length === 0) {
+        elHistoryGrid.innerHTML = `<div class="empty-state" style="grid-column: 1 / -1;">Belum ada riwayat untuk kategori ini.</div>`;
+        elLoadMoreWrap.style.display = "none";
+        return;
+      }
+
+      const slice = filtered.slice(0, visibleCount);
+      elHistoryGrid.innerHTML = slice.map((item) => {
+        const meta = STATUS_META[item.key];
+        const acc = formatAcc(item.akurasi);
+        const imgSrc = safeImageSrc(item.gambar);
+        const displayLabel = escapeHtml(item.status || meta.label);
+        return `
+          <article class="history-card" data-id="${escapeHtml(item.id)}" tabindex="0" role="button" aria-label="Lihat detail ${displayLabel}">
+            <div class="history-thumb">
+              ${
+                imgSrc
+                  ? `<img src="${escapeHtml(imgSrc)}" alt="Riwayat: ${displayLabel}" loading="lazy" />`
+                  : `<div class="img-placeholder">Tanpa foto</div>`
+              }
+            </div>
+            <div class="history-body">
+              <div class="history-top">
+                <span class="badge ${meta.badgeClass}">${displayLabel}</span>
+                <span class="history-acc">${acc.text}</span>
+              </div>
+              <div class="history-time">${escapeHtml(formatTime(item.ts, true))}</div>
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      elLoadMoreWrap.style.display = filtered.length > visibleCount ? "block" : "none";
+    }
+
+    function openModal(item) {
+      const meta = STATUS_META[item.key];
+      const acc = formatAcc(item.akurasi);
+      const imgSrc = safeImageSrc(item.gambar);
+      const displayLabel = item.status || meta.label;
+
+      elModalImgWrap.innerHTML = imgSrc
+        ? `<img src="${escapeHtml(imgSrc)}" alt="Detail foto: ${escapeHtml(displayLabel)}" />`
+        : `<div class="img-placeholder" style="height:220px;color:#cbd5e1;">Foto tidak tersedia</div>`;
+
+      elModalStatus.className = `badge badge-lg ${meta.badgeClass}`;
+      elModalStatus.textContent = displayLabel;
+      elModalAcc.textContent = acc.text;
+      elModalTime.textContent = formatTime(item.ts, false);
+      elModalAdvice.className = `advice-box ${meta.adviceClass}`;
+      elModalAdviceTitle.textContent = meta.title;
+      elModalAdviceText.textContent = meta.tip;
+
+      elModal.classList.add("open");
+    }
+
+    function closeModal() {
+      elModal.classList.remove("open");
+    }
+
+    async function fetchData(manual = false) {
+      if (isFetching) return;
+      isFetching = true;
+      if (manual) elRefreshBtn.classList.add("loading");
+
+      try {
+        const res = await fetch(FIREBASE_ENDPOINT, { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const raw = await res.json();
+
+        const items = raw && typeof raw === "object"
+          ? Object.entries(raw)
+              .filter(([, val]) => val && typeof val === "object")
+              .map(([id, val]) => ({
+                id,
+                status: val.status || "",
+                key: normalizeKey(val.status),
+                akurasi: val.akurasi,
+                ts: parseTimestamp(val.waktu),
+                gambar: val.gambar || ""
+              }))
+              .sort((a, b) => (b.ts - a.ts) || b.id.localeCompare(a.id))
+          : [];
+
+        const signature = `${items.length}|` + items.map((i) => `${i.id}:${i.status}:${i.akurasi}`).join(",");
+        elAlert.style.display = "none";
+        setConnectionState("connected", "Live");
+
+        const syncTime = new Intl.DateTimeFormat("id-ID", {
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit"
+        }).format(new Date());
+        elLastSync.textContent = `Cek ${syncTime}`;
+
+        if (signature !== lastSignature || lastSignature === "") {
+          allItems = items;
+          lastSignature = signature;
+          renderStats();
+          renderLatest();
+          renderHistory();
+        }
+      } catch (err) {
+        setConnectionState("error", "Terputus");
+        elAlert.textContent = `Gagal mengambil data dari Firebase (${err.message}). Pastikan koneksi internet aktif dan aturan baca database diizinkan.`;
+        elAlert.style.display = "block";
+      } finally {
+        isFetching = false;
+        elRefreshBtn.classList.remove("loading");
+      }
+    }
+
+    // Event Listeners
+    elRefreshBtn.addEventListener("click", () => fetchData(true));
+
+    elFilterBar.addEventListener("click", (e) => {
+      const btn = e.target.closest(".filter-btn");
+      if (!btn) return;
+      activeFilter = btn.dataset.filter;
+      visibleCount = PAGE_SIZE;
+      elFilterBar.querySelectorAll(".filter-btn").forEach((b) => b.classList.toggle("active", b === btn));
+      renderHistory();
     });
+
+    elHistoryGrid.addEventListener("click", (e) => {
+      const card = e.target.closest(".history-card");
+      if (!card) return;
+      const item = allItems.find((i) => i.id === card.dataset.id);
+      if (item) openModal(item);
+    });
+
+    elHistoryGrid.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      const card = e.target.closest(".history-card");
+      if (!card) return;
+      e.preventDefault();
+      const item = allItems.find((i) => i.id === card.dataset.id);
+      if (item) openModal(item);
+    });
+
+    elLoadMoreBtn.addEventListener("click", () => {
+      visibleCount += PAGE_SIZE;
+      renderHistory();
+    });
+
+    elCloseModal.addEventListener("click", closeModal);
+    elModal.addEventListener("click", (e) => {
+      if (e.target === elModal) closeModal();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && elModal.classList.contains("open")) closeModal();
+    });
+
+    // Mulai
+    fetchData();
+    setInterval(() => fetchData(false), REFRESH_INTERVAL_MS);
   </script>
 </body>
 </html>
